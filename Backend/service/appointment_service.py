@@ -262,7 +262,7 @@ def get_prescription(user_id, user_role, appointment_id):
 
     else:
         raise AppointmentNotOwned(
-            "You are not allowed to view this prescription"
+            "You are not allowed to view this prescription(Not Your Appointments)"
         )
 
     prescription = Prescription.query.filter_by(
