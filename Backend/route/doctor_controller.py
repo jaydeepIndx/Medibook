@@ -1,7 +1,7 @@
 from flask import Blueprint, request, jsonify
 from pydantic import ValidationError
 from DTO.doctor_dto import DoctorCreateDTO,UpdateDoctorRequestDTO
-from service.doctor_service import create_doctor, delete_doctor, get_all_doctors, update_doctor, get_top_doctors
+from service.doctor_service import create_doctor, delete_doctor, get_all_active_doctors, get_all_doctors, update_doctor, get_top_doctors
 from flask_jwt_extended import jwt_required
 from utils.auth_utils import role_required
 from extensions import cache
@@ -62,7 +62,7 @@ def get_doctors():
 
     specialization = request.args.get("specialization")
 
-    doctors = get_all_doctors(specialization)
+    doctors = get_all_active_doctors(specialization)
 
     doctor_list = []
 
@@ -73,6 +73,33 @@ def get_doctors():
             "email": doctor.user.email,
             "specialization": doctor.specialization,
             "consultation_fee": float(doctor.consultation_fee)
+        })
+
+    return jsonify({
+        "doctors": doctor_list
+    }), 200
+
+
+
+@doctor_bp.route("/admin/doctors", methods=["GET"])
+@jwt_required()
+@role_required("admin")
+def get_doctors_for_admin():
+
+    specialization = request.args.get("specialization")
+
+    doctors = get_all_doctors(specialization)
+
+    doctor_list = []
+
+    for doctor in doctors:
+        doctor_list.append({
+            "id": doctor.id,
+            "name": doctor.user.name,
+            "email": doctor.user.email,
+            "specialization": doctor.specialization,
+            "consultation_fee": float(doctor.consultation_fee),
+            "is_active": doctor.user.is_active
         })
 
     return jsonify({

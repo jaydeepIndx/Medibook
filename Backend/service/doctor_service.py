@@ -62,8 +62,28 @@ def get_all_doctors(specialization=None):
         )
 
     doctors = query.all()
-
     return doctors
+
+
+
+def get_all_active_doctors(specialization=None):
+
+    query = Doctor.query.join(User)
+    
+    if specialization:
+            query = query.filter(
+                Doctor.specialization.ilike(f"%{specialization}%")
+            )
+    
+    doctors = query.all()
+    
+    list_of_doctors = []
+    
+    for doctor in doctors:
+            if doctor.user.is_active == True:
+                list_of_doctors.append(doctor)
+    
+    return list_of_doctors
 
 
 
@@ -74,6 +94,10 @@ def update_doctor(doctor_id, doctor_data):
 
     if not doctor:
         raise LookupError("Doctor not found")
+
+
+    if(doctor.user.is_active == False):
+        raise ValueError("Cannot update doctor because the doctor is inactive")
 
     email = str(doctor_data.email).lower()
 
@@ -137,15 +161,17 @@ def delete_doctor(doctor_id):
     # Get associated user
     user = doctor.user
 
+    user.is_active = False  # Mark user as inactive instead of deleting
+
     try:
         # Delete doctor profile first
-        db.session.delete(doctor)
+        # db.session.delete(doctor)
 
         # Execute doctor deletion before deleting user
-        db.session.flush()
+        # db.session.flush()
 
         # Delete associated user account
-        db.session.delete(user)
+        #  db.session.delete(user)
 
         db.session.commit()
 
@@ -171,6 +197,8 @@ def get_top_doctors():
     ).join(
         User,
         Doctor.user_id == User.id
+    ).where(
+        User.is_active == True
     ).outerjoin(
         Appointment,
         (

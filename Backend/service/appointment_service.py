@@ -15,10 +15,13 @@ from models.doctor import Doctor
 
 def book_appointment(patient_id, appointment_data):
 
-    doctor = Doctor.query.get(appointment_data.doctor_id)
+    doctor = Doctor.query.filter(
+        Doctor.id == appointment_data.doctor_id,
+        Doctor.user.has(is_active=True)
+    ).first()
 
     if not doctor:
-        raise ValueError("Doctor not found")
+        raise ValueError("Doctor not found or is not active")
 
     start_time = appointment_data.start_time
 
@@ -131,12 +134,6 @@ def cancel_appointment(patient_id, appointment_id):
     return appointment
 
 
-
-from models.user import User
-from models.doctor import Doctor
-from models.appointment import Appointment
-
-
 def get_my_appointments(user_id, user_role):
 
     if user_role == "patient":
@@ -188,6 +185,10 @@ def add_prescription(
 
     if not doctor or appointment.doctor_id != doctor.id:
         raise DoctorNotAssigned("You are not assigned to this appointment")
+
+
+    if doctor.user.is_active == False:
+        raise ValueError("Cannot add prescription because the doctor is inactive")
           
 
     # Only booked appointments can be completed
